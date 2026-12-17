@@ -1,6 +1,6 @@
 ---
 type: protocol
-version: 0.4.1
+version: 0.4.2
 ---
 # hippOS memory protocol
 
@@ -74,7 +74,7 @@ In "Waiting on <name>" (someone waits on <name>), "Waiting on others" (what <nam
 - `pin` (optional): <name> asked not to forget it; in every opening until closed.
 - Section with no items: `- none`.
 - `## Thread`: up to 3, one per topic, newest first: `- <topic>: <where it stopped; next step>`.
-- `## Attention`: only sleep writes it, up to 5 lines, `- <what> [recommendation YYYY-MM-DD]`; the opening weighs them, the overview shows all.
+- `## Attention`: only sleep writes it, up to 5 lines, `- <what> [recommendation YYYY-MM-DD] [[slug]]`, the slug of an open item or active initiative; others stay hidden.
 
 ## Lookups (AREA.md section)
 The area's watch points, looked at unasked, in the format of the `## Lookups` comment in `templates/area/AREA.md`: GitHub through `lookup.py`, the rest through a connector. What they tell is not copied into memory. A capture naming an item (`<repo>#<n>`) places it: it comes back only when someone speaks after.
@@ -123,8 +123,7 @@ Read before asserting: the state of a topic is the curated record plus the pendi
 
 Source out of reach: state the record with its marker, "not rechecked since <date>".
 
-An open question ("Waiting on <name>", "Questions for <name>") never becomes a conclusion in a reply or record: only <name> closes it.
-
+An open question never becomes a conclusion in a reply or record: only <name>'s words close it, and whole: a remainder they never raised isn't kept.
 
 ## Lifecycle (applied by sleep)
 - State rewritten in the present. History in `CHANGELOG.md`, `archive/` and Drive versions. What a source tells again (git, gh, a repository: counts, file lists, a PR's state) is neither captured nor kept as state: a pointer to it, with the day of the look.
@@ -136,7 +135,7 @@ An open question ("Waiting on <name>", "Questions for <name>") never becomes a c
 - Validity: an active initiative with `verified` over 14 days old is rechecked at the source before stating its state, or declared "not rechecked since <date>".
 - A closed to-do (done or dropped) leaves the BOARD, unless done with `every`, and becomes `- <the day>: Done: <the item>` in `LOG.md`, unless `mode: forget` removed it; a relevant outcome goes to the topic's file.
 - An overdue to-do stays on the BOARD; the assistant asks "done, postpone or drop?" and <name>'s answer becomes a capture.
-- Aging: an item in "Waiting on <name>" or "Questions for <name>" without `due`, `for` or `pin` and with `since` over 14 days ago (7 for sleep's own question, no `[<name> ...]`) moves, fields and all, to `## Open` of the linked record (in a decision, `## Addenda`). Still open: the overview counts it, the opening brings one a day, only <name> closes it. Without a linked record, it stays.
+- Aging: an item in "Waiting on <name>" or "Questions for <name>" without `due`, `for` or `pin` and with `since` over 14 days ago (7 for sleep's own question, no `[<name> ...]`) moves, fields and all, to `## Open` of the linked record (in a decision, `## Addenda`). The overview counts it, the opening brings one a day, if <name> raised it. Unlinked, it stays.
 - A dated event goes to `LOG.md`, newest on top; entries over 30 days old move to `log/`, deleted only by `mode: forget`.
 
 ## Common limits (each AREA.md adds its own)

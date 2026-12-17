@@ -45,7 +45,7 @@ import sys
 import unicodedata
 from pathlib import Path
 
-VERSION = "0.4.1"
+VERSION = "0.4.2"
 TZ = dt.datetime.now().astimezone().tzinfo  # TZ, NAME, MARKER and NOTATION: configure(), from PROFILE.md
 NAME = "owner"
 SPEAKS = "en"  # the owner's `language`; what memory.py prints is in English and the agent translates it
@@ -857,6 +857,8 @@ def validate(root, area):
         for l in notes:
             if not ATTENTION_MARKER.search(l):
                 errors.append(f"BOARD.md (Attention) '{clean(l[2:])[:50]}': no '[recommendation YYYY-MM-DD]'; it is a reading, never a fact")
+            if not about_open(area, l):
+                warnings.append(ForSleep("attention line about nothing open", f"BOARD.md (Attention) '{clean(l[2:])[:50]}': links no record of an open item or active initiative, so the opening hides it; link it, or drop it"))
         if len([l for l in section(body, "Thread") if clean(l[2:]).lower() not in EMPTY]) > THREADS:
             warnings.append(f"BOARD.md: more than {THREADS} threads; keep the newest, one per topic")
         overdue = 0
@@ -1111,11 +1113,21 @@ def waited(it, today):
     return f" · since {short_date(it['since'], today)}" if old else ""
 
 
+def about_open(area, line):
+    """The line of ## Attention links the record of something still open, pending captures applied: of an open item,
+    or an active initiative. Any other is a doubt sleep raised from what nobody said ("not known if it ran"), or
+    something closed since. By link only: shared words let those through."""
+    linked = {s for it in open_items(area) for s in LINK.findall(it["text"])}
+    active = {s for s, (_, m, _) in area.records.items() if m.get("type") == "initiative" and m.get("status") == "active"}
+    return bool(set(LINK.findall(line)) & (linked | active))
+
+
 def attention(area, today=None):
-    """What sleep wrote for the top of the opening, without notation, and the day it wrote it. With `today`, its dates
-    as on the rest of the screen; without it, as written, for files read on other days ("tomorrow" wouldn't last)."""
+    """What sleep wrote for the top of the opening and is still open, without notation, and the day it wrote it. With
+    `today`, its dates as on the rest of the screen; without it, as written, for files read on other days ("tomorrow"
+    wouldn't last)."""
     _, board = area.file("BOARD.md") or ({}, "")
-    lines = [l for l in section(board, "Attention") if clean(l[2:]).lower().rstrip(".") not in EMPTY]
+    lines = [l for l in section(board, "Attention") if clean(l[2:]).lower().rstrip(".") not in EMPTY and about_open(area, l)]
     days = [iso_date(m.group(1)) for m in map(ATTENTION_MARKER.search, lines) if m]
     readable = lambda m: short_date(iso_date(m.group(0)), today) if today and iso_date(m.group(0)) else m.group(0)
     return ([re.sub(r"\b\d{4}-\d{2}-\d{2}\b", readable, clean(l[2:])) for l in lines],
@@ -1235,7 +1247,8 @@ def review_items(area, today):
 def to_settle(area, today, skip=()):
     """The one thing the opening asks the owner to settle today, (how to put it, entry) or None: what waits with
     no date brings nothing back by itself, so each day takes one, a different kind each day and, within the kind,
-    one of its SETTLE_ITEMS oldest; two openings on the same day bring the same one."""
+    one of its SETTLE_ITEMS oldest; two openings on the same day bring the same one. A parked line the owner never
+    raised (inherited, supposed) had its days on the board: only the weekly review lists it."""
     review = review_items(area, today)
     stale = [entry(it, f"{gist(it['text'])} · since {short_date(it['since'], today)}")
              for it in undated(open_items(area))
@@ -1244,7 +1257,7 @@ def to_settle(area, today, skip=()):
     kinds = [(how, [e for e in rows if e[1] not in shown][:SETTLE_ITEMS]) for how, rows in (
         ("a question waiting on {name}: answer, or drop it", review["questions"]),
         ("a to-do with no date that has not moved: do it, give it a date, or drop it", stale),
-        ("parked in a record after waiting on the board: still open, or closed?", review["parked"]),
+        ("parked in a record after waiting on the board: still open, or closed?", [e for e in review["parked"] if said_by_owner(e[1])]),
         ("a decision made: did it work, or does it change?", review["decide"]),
         ("a decision never confirmed: confirm it, or drop it", review["confirm"]))]
     kinds = [(how, rows) for how, rows in kinds if rows]
